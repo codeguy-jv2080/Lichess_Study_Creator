@@ -1,0 +1,63 @@
+ANALYZE WITH LICHESS
+Upload PGN games to your Lichess studies.
+
+START THE APP
+1. If you received a ZIP, right-click it and choose Extract All first.
+2. Open the extracted "Analyze with Lichess" folder.
+3. Double-click "Analyze with Lichess.exe" (Type: Application).
+   Windows may hide the .exe ending. The application is still named
+   "Analyze with Lichess".
+
+You do not need Python, a command prompt, an installation, or administrator
+access. Keep the EXE and the _internal folder together. Do not run the app
+directly from inside a ZIP.
+
+FIRST UPLOAD
+1. Click Connect to Lichess. Complete sign-in in your normal browser.
+   Enter your password and authenticator code only on lichess.org.
+2. Click Open PGN files, drag your PGN files into the app, or click Paste PGN.
+3. Check the games you want. You may edit the chapter names.
+   For just a few games from a large file, click Unselect all below the list,
+   then check those games. Select all checks every valid game again.
+   Or click Select N games and enter a number, such as 300. That many games
+   are checked at random and the rest are unchecked. List order stays the same.
+   Loading files and changing checks do not upload anything.
+4. Type a name for a new private study, or click Refresh studies to choose
+   an existing study. Refresh loads the list once without checking privacy.
+5. Click Upload selected games, then Open study to analyze on Lichess.
+   Only checked games are included in the upload.
+
+Uploaded means Lichess confirmed the new chapter. The app continues through
+your selected games without comparing the saved chapter against your file.
+Use Open study to check the games yourself.
+New studies are private. Existing studies keep their current settings;
+the app uploads to your chosen study without checking its visibility.
+
+LARGER BATCHES
+A batch of 64 or fewer games uses your plain study name. For more games,
+study titles use the same name followed by pt 1, pt 2, and so on.
+When a study reaches 64 chapters, the app automatically creates the next part
+and continues with your remaining selected games. No confirmation is needed.
+Use Stop if you want to halt the batch.
+Part numbers are not added to game/chapter names.
+
+TO START WITH A CLEAR LIST
+Click Clear list and confirm. Your connection, appearance, upload records,
+and Lichess studies are kept. Then open or paste the next set of games.
+
+The app requires internet access for sign-in and Lichess uploads.
+Reading PGNs and exporting selected games work offline.
+
+YOUR DATA
+The app creates a data folder beside the EXE. It contains your saved queue,
+settings, and encrypted connection. Keep that folder when moving or updating
+your app. Never share your data folder with other people.
+
+Keep the portable app in a writable folder, such as Documents. You can
+right-click the EXE and use Windows' Pin to Start option for easier launching.
+Move the entire app folder if you want it somewhere else.
+
+If an upload needs attention, read its Status message. Retry / check unfinished
+checks uncertain uploads first and does not blindly send another copy.
+
+The app is currently unsigned. Check that it came from a source you trust.

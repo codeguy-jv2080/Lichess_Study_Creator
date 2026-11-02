@@ -1,0 +1,32 @@
+Analyze with Lichess uses these third-party components:
+
+Python — Python Software Foundation license.
+PySide6 Essentials / Shiboken6 / Qt — LGPLv3/GPLv3 and Qt third-party licenses.
+python-chess (the chess distribution) — GPLv3 or later.
+HTTPX / HTTP Core / AnyIO / H11 — MIT licenses.
+Certifi — Mozilla Public License 2.0 (certificate bundle).
+IDNA — BSD-3-Clause license.
+typing_extensions — Python Software Foundation license.
+PyInstaller — GPL with its bootloader exception permitting bundled apps.
+
+Exact license texts supplied by the installed distributions are included in
+_internal/licenses in the portable package. Source for this application and
+its build scripts is supplied in the project folder. Build dependencies are
+recorded in requirements-lock.txt. Third-party source projects:
+https://www.python.org/
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+https://code.qt.io/cgit/qt/
+https://github.com/niklasf/python-chess
+https://github.com/encode/httpx
+https://github.com/encode/httpcore
+https://github.com/agronholm/anyio
+https://github.com/python-hyper/h11
+https://github.com/certifi/python-certifi
+https://github.com/kjd/idna
+https://github.com/python/typing_extensions
+https://github.com/pyinstaller/pyinstaller
+
+This local build has not been published. Before distributing the application
+to others, provide the applicable source and licensing required by these
+components. No owner credentials, PGNs, queue, preferences, or databases are
+part of the distribution inputs.

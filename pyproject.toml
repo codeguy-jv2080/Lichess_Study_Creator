@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "analyze-with-lichess"
+version = "0.1.0"
+description = "Upload PGN games to Lichess studies from Windows."
+requires-python = ">=3.12"
+dependencies = ["PySide6-Essentials>=6.8,<7", "chess==1.11.2", "httpx>=0.28,<0.29"]
+
+[project.gui-scripts]
+analyze-with-lichess = "analyze_with_lichess.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
