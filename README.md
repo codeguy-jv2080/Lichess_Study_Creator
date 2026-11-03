@@ -2,6 +2,12 @@
 
 A portable Windows desktop app for uploading supplied PGN games to **Lichess studies**, one game per chapter. New studies are private by default. It does not download games, run an engine, or analyze games itself.
 
+## Download
+
+Get the ready-to-run Windows app from the [latest GitHub Release](https://github.com/codeguy-jv2080/Analyze_With_Lichess/releases/latest). Download the portable ZIP, extract it, and open **Analyze with Lichess.exe** inside the extracted folder. Keep its companion files together; Python and an installer are not required.
+
+Each release also includes the matching source archive and SHA256SUMS.txt. Releases follow the repository's access permissions; a private repository requires an authorized GitHub account to view and download them.
+
 ## License
 
 This application is licensed under **GNU GPL version 3 or later**. See [LICENSE](LICENSE), [COPYRIGHT.txt](COPYRIGHT.txt), and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Third-party components retain their own licenses. This is an independent project, not an official Lichess application.
