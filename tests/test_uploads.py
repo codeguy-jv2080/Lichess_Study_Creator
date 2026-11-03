@@ -1,4 +1,5 @@
 import threading
+from contextlib import nullcontext
 import pytest
 from analyze_with_lichess.storage import Store
 from analyze_with_lichess.pgn import one_game
@@ -20,6 +21,9 @@ class FakeApi:
         self.truncate = False
         self.details_calls = []
         self.exports = []
+
+    def upload_session(self, cancel, waiting):
+        return nullcontext()
 
     def account(self):
         return {"id": "tester", "username": "Tester"}

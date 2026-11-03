@@ -13,6 +13,9 @@ qt_root = Path(importlib.metadata.distribution('PySide6_Essentials').locate_file
 os.environ['PATH'] = os.pathsep.join([str(Path(sys.executable).parent), str(Path(sys.base_prefix)),
     str(qt_root), str(Path(os.environ['SystemRoot']) / 'System32')])
 license_data = []
+# Complete upstream notices supplement the license files in installed wheels.
+for source in sorted((root / 'licenses' / 'third-party').glob('*.txt')):
+    license_data.append((str(source), 'licenses/upstream'))
 for package in ('chess', 'httpx', 'httpcore', 'anyio', 'h11', 'certifi', 'idna', 'typing_extensions', 'PySide6_Essentials', 'shiboken6', 'pyinstaller'):
     distribution = importlib.metadata.distribution(package)
     for item in distribution.files or []:

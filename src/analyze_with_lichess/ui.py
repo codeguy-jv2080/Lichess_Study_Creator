@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QThread, Signal, Slot, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QFileDialog, QMessageBox, QTableView, QInputDialog,
-    QHeaderView, QLineEdit, QComboBox, QGroupBox, QPlainTextEdit, QDialog, QDialogButtonBox,
+    QHeaderView, QLineEdit, QComboBox, QStackedWidget, QPlainTextEdit, QDialog, QDialogButtonBox,
     QProgressBar, QAbstractItemView)
 from . import credentials, oauth
 from .lichess import Lichess, ApiError
@@ -15,6 +15,7 @@ from .pgn import parse_games, one_game
 from .theme import stylesheet
 from .uploads import Uploader
 from .game_table import GameTableModel
+from .diagnostics import format_details
 
 
 class Worker(QThread):
@@ -23,6 +24,8 @@ class Worker(QThread):
     progress = Signal(str, str, str)
     question = Signal(str, str)
     browser = Signal(str)
+    waiting = Signal(int)
+    diagnostic = Signal(object)
 
     def __init__(self, fn, parent=None):
         super().__init__(parent)
@@ -59,20 +62,33 @@ class MainWindow(QMainWindow):
         self.worker = None
         self.task_done = None
         self.question_dialog = None
+        self.upload_ids = set()
+        self.resume_status = ""
+        self.request_details = []
+        self.details_dialog = None
+        self.details_text = None
         self.setWindowTitle("Analyze with Lichess")
         self.resize(1160, 820)
-        self.setMinimumSize(860, 650)
+        self.setMinimumSize(960, 600)
         self.setAcceptDrops(True)
         root = QWidget()
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(22, 18, 22, 18)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(8)
         title_row = QHBoxLayout()
         title = QLabel("Analyze with Lichess")
         title.setObjectName("title")
         title_row.addWidget(title)
         title_row.addStretch()
+        self.connection_label = QLabel("Not connected")
+        self.connect_button = QPushButton("Connect")
+        self.connect_button.setToolTip("Connect to Lichess in your normal browser.")
+        self.disconnect_button = QPushButton("Disconnect")
+        self.connect_button.clicked.connect(self.connect_account)
+        self.disconnect_button.clicked.connect(self.disconnect_account)
+        for widget in (self.connection_label, self.connect_button, self.disconnect_button):
+            title_row.addWidget(widget)
         self.light = QPushButton("Light")
         self.dark = QPushButton("Dark")
         for button, mode in ((self.light, "light"), (self.dark, "dark")):
@@ -80,27 +96,13 @@ class MainWindow(QMainWindow):
             button.clicked.connect(lambda checked=False, m=mode: self.set_theme(m))
             title_row.addWidget(button)
         layout.addLayout(title_row)
-        subtitle = QLabel("Upload PGN games to your Lichess studies.")
-        subtitle.setObjectName("subtitle")
-        layout.addWidget(subtitle)
-        self.guide = QLabel("Start here: 1. Connect to Lichess   →   2. Add your PGN games   →   3. Choose a study and upload")
+        self.guide = QLabel("Start here: Connect → Open or drop PGN files → Check games → Choose a study → Upload")
+        self.guide.setObjectName("hint")
         self.guide.setWordWrap(True)
         layout.addWidget(self.guide)
 
-        connection = QGroupBox("1 · Connect")
-        line = QHBoxLayout(connection)
-        self.connection_label = QLabel("Not connected. Sign in securely in your browser.")
-        line.addWidget(self.connection_label, 1)
-        self.connect_button = QPushButton("Connect to Lichess")
-        self.disconnect_button = QPushButton("Disconnect")
-        self.connect_button.clicked.connect(self.connect_account)
-        self.disconnect_button.clicked.connect(self.disconnect_account)
-        line.addWidget(self.connect_button)
-        line.addWidget(self.disconnect_button)
-        layout.addWidget(connection)
-
         inputs = QHBoxLayout()
-        self.file_button = QPushButton("2 · Open PGN files…")
+        self.file_button = QPushButton("Open PGN files…")
         self.paste_button = QPushButton("Paste PGN…")
         self.export_button = QPushButton("Export selected…")
         self.select_all_button = QPushButton("Select all")
@@ -126,14 +128,20 @@ class MainWindow(QMainWindow):
         self.clear_button.clicked.connect(self.clear_finished)
         self.reset_button.clicked.connect(self.clear_list)
         layout.addLayout(inputs)
-        hint = QLabel("You can also drag PGN files here. Double-click a chapter name to edit it. Source files are never changed.")
+        selection = QHBoxLayout()
+        for button in (self.select_all_button, self.unselect_all_button, self.select_button, self.select_n_button):
+            selection.addWidget(button)
+        hint = QLabel("Double-click a chapter name to edit it.")
         hint.setObjectName("hint")
         hint.setWordWrap(True)
-        layout.addWidget(hint)
+        hint.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        selection.addWidget(hint, 1)
+        layout.addLayout(selection)
         self.game_model = GameTableModel(store, self)
         self.game_model.selection_changed.connect(self.update_counts)
         self.game_model.edit_error.connect(self.error)
         self.table = QTableView()
+        self.table.setToolTip("Drop PGN files here. Check the games to upload or export. Source files are never changed.")
         self.table.setModel(self.game_model)
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -146,37 +154,45 @@ class MainWindow(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(6, QHeaderView.ResizeMode.Stretch)
         layout.addWidget(self.table, 1)
-        selection = QHBoxLayout()
-        for button in (self.select_all_button, self.unselect_all_button, self.select_button, self.select_n_button):
-            selection.addWidget(button)
         self.count_label = QLabel()
         self.count_label.setWordWrap(True)
-        selection.addWidget(self.count_label, 1)
-        layout.addLayout(selection)
+        layout.addWidget(self.count_label)
 
-        target = QGroupBox("3 · Choose a study")
-        target_layout = QVBoxLayout(target)
+        target_layout = QHBoxLayout()
+        target_layout.addWidget(QLabel("Study"))
+        self.study_mode = QComboBox()
+        self.study_mode.addItem("New study", "new")
+        self.study_mode.addItem("Existing study", "existing")
+        self.study_mode.addItem("Paste link / ID", "link")
+        self.study_mode.setMinimumWidth(155)
+        target_layout.addWidget(self.study_mode)
+        self.study_fields = QStackedWidget()
+        self.new_name = QLineEdit()
+        self.new_name.setPlaceholderText("Name for your new private study")
+        self.new_name.setMaxLength(100)
+        self.study_fields.addWidget(self.new_name)
+        existing = QWidget()
         target_row = QHBoxLayout()
+        target_row.setContentsMargins(0, 0, 0, 0)
+        existing.setLayout(target_row)
         self.destination = QComboBox()
-        self.destination.addItem("Create a new private study", "")
-        self.destination.currentIndexChanged.connect(self.destination_changed)
+        self.destination.addItem("Choose a study — use Refresh studies to load the list", "")
         self.refresh_button = QPushButton("Refresh studies")
         self.refresh_button.clicked.connect(self.refresh_studies)
         target_row.addWidget(self.destination, 1)
         target_row.addWidget(self.refresh_button)
-        target_layout.addLayout(target_row)
-        self.new_name = QLineEdit()
-        self.new_name.setPlaceholderText("Name for your new private study")
-        self.new_name.setMaxLength(100)
-        target_layout.addWidget(self.new_name)
+        self.study_fields.addWidget(existing)
         self.study_link = QLineEdit()
-        self.study_link.setPlaceholderText("Or paste an existing study link / 8-character ID")
-        target_layout.addWidget(self.study_link)
-        study_hint = QLabel("New studies are private. Existing studies keep their current settings. Uploads add new chapters.")
-        study_hint.setWordWrap(True)
-        study_hint.setObjectName("hint")
-        target_layout.addWidget(study_hint)
-        layout.addWidget(target)
+        self.study_link.setPlaceholderText("Paste an existing study link or its 8-character ID")
+        self.study_fields.addWidget(self.study_link)
+        target_layout.addWidget(self.study_fields, 1)
+        layout.addLayout(target_layout)
+        self.study_hint = QLabel()
+        self.study_hint.setWordWrap(True)
+        self.study_hint.setObjectName("hint")
+        layout.addWidget(self.study_hint)
+        self.study_mode.currentIndexChanged.connect(self.destination_changed)
+        self.destination.currentIndexChanged.connect(self.destination_changed)
 
         actions = QHBoxLayout()
         self.upload_button = QPushButton("Upload selected games")
@@ -184,26 +200,31 @@ class MainWindow(QMainWindow):
         self.retry_button = QPushButton("Retry / check unfinished")
         self.open_button = QPushButton("Open study")
         self.stop_button = QPushButton("Stop")
+        self.details_button = QPushButton("Details…")
+        self.details_button.setEnabled(False)
+        self.details_button.setToolTip("Details of failed requests in this session. No additional requests are sent.")
+        self.details_button.clicked.connect(self.show_request_details)
         self.upload_button.clicked.connect(lambda: self.upload(False))
         self.retry_button.clicked.connect(lambda: self.upload(True))
         self.open_button.clicked.connect(self.open_study)
         self.stop_button.clicked.connect(self.stop)
         for b in (self.upload_button, self.retry_button, self.open_button):
             actions.addWidget(b)
-        actions.addStretch()
-        actions.addWidget(self.stop_button)
-        layout.addLayout(actions)
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 1)
         self.progress_bar.setValue(0)
-        layout.addWidget(self.progress_bar)
+        self.progress_bar.setMinimumWidth(130)
+        actions.addWidget(self.progress_bar, 1)
+        actions.addWidget(self.details_button)
+        actions.addWidget(self.stop_button)
+        layout.addLayout(actions)
         self.status = QLabel("Ready. Add PGN files or paste your games to begin.")
         self.status.setWordWrap(True)
         self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.status)
         self.busy_controls = [self.connect_button, self.disconnect_button, self.file_button, self.paste_button,
             self.export_button, self.select_button, self.select_all_button, self.unselect_all_button, self.select_n_button,
-            self.clear_button, self.reset_button, self.destination, self.new_name,
+            self.clear_button, self.reset_button, self.study_mode, self.destination, self.new_name,
             self.study_link, self.refresh_button, self.upload_button, self.retry_button, self.table]
         self.set_theme(store.get("theme", "light"), save=False)
         self.reload_table()
@@ -221,9 +242,16 @@ class MainWindow(QMainWindow):
         for widget in self.busy_controls:
             widget.setEnabled(not busy)
         self.stop_button.setEnabled(busy)
-        self.progress_bar.setRange(0, 0 if busy else 1)
+        if busy and self.upload_ids:
+            self.update_upload_progress()
+        else:
+            self.progress_bar.setRange(0, 0 if busy else 1)
+            self.progress_bar.setFormat("%p%")
         if not busy:
-            self.progress_bar.setValue(0)
+            if self.upload_ids:
+                self.update_upload_progress()
+            else:
+                self.progress_bar.setValue(0)
             self.disconnect_button.setEnabled(self.api is not None)
             self.refresh_button.setEnabled(self.api is not None)
             self.upload_button.setEnabled(self.api is not None)
@@ -244,6 +272,10 @@ class MainWindow(QMainWindow):
         self.worker.progress.connect(self.on_progress, queued)
         self.worker.question.connect(self.answer_question, queued)
         self.worker.browser.connect(self.open_url, queued)
+        self.worker.waiting.connect(self.on_rate_wait, queued)
+        self.worker.diagnostic.connect(self.on_request_diagnostic, queued)
+        if self.api:
+            self.api.on_diagnostic = self.worker.diagnostic.emit
         self.worker.finished.connect(self.task_finished, queued)
         self.worker.start()
 
@@ -262,6 +294,10 @@ class MainWindow(QMainWindow):
         self.task_done = None
         self.reload_table()
         self.set_busy(False)
+        self.upload_ids.clear()
+        self.resume_status = ""
+        if self.api:
+            self.api.on_diagnostic = None
         worker.deleteLater()
 
     @Slot(str)
@@ -309,6 +345,70 @@ class MainWindow(QMainWindow):
         if row is not None:
             self.game_model.update_state(row, state, message)
         self.update_counts()
+        self.update_upload_progress()
+
+    def update_upload_progress(self):
+        if not self.upload_ids:
+            return
+        finished = sum(row["id"] in self.upload_ids and row["status"] in {"success", "skipped", "failed"}
+                       for row in self.game_model.rows)
+        self.progress_bar.setRange(0, len(self.upload_ids))
+        self.progress_bar.setValue(finished)
+        self.progress_bar.setFormat(f"{finished} / {len(self.upload_ids)} · %p%")
+
+    @Slot(int)
+    def on_rate_wait(self, seconds):
+        if self.worker is not None and self.worker.cancel.is_set():
+            return
+        if seconds:
+            if not self.resume_status:
+                self.resume_status = self.status.text()
+            minutes, seconds = divmod(seconds, 60)
+            countdown = f"{minutes:02d}:{seconds:02d}"
+            self.progress_bar.setFormat(f"Resumes in {countdown}")
+            detail = self.request_details[-1] if self.request_details else None
+            label = f'{detail["operation"]}: HTTP {detail["status"]}.' if detail else "Request paused."
+            self.status.setText(f"{label} Resuming automatically in {countdown}. Details shows the server response; Stop cancels.")
+        else:
+            self.status.setText(self.resume_status or "Resuming upload…")
+            self.resume_status = ""
+            self.update_upload_progress()
+
+    @Slot(object)
+    def on_request_diagnostic(self, detail):
+        self.request_details.append(detail)
+        self.request_details = self.request_details[-10:]
+        self.details_button.setEnabled(True)
+        self.details_button.setToolTip(f'Latest failure: {detail["operation"]} — HTTP {detail["status"]}.')
+        if self.details_text is not None:
+            self.details_text.setPlainText(format_details(self.request_details))
+
+    def show_request_details(self):
+        if not self.request_details:
+            return
+        if self.details_dialog is not None:
+            self.details_dialog.raise_()
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Request details")
+        dialog.resize(720, 480)
+        layout = QVBoxLayout(dialog)
+        note = QLabel("Latest failed responses, newest first. Details stay in memory until the app closes. No extra network requests are made.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        text = QPlainTextEdit(format_details(self.request_details))
+        text.setReadOnly(True)
+        layout.addWidget(text)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        self.details_dialog, self.details_text = dialog, text
+        def finished(_):
+            self.details_dialog = self.details_text = None
+            dialog.deleteLater()
+        dialog.finished.connect(finished)
+        # Nonmodal: the countdown and Stop remain available in the main window.
+        dialog.show()
 
     def restore_connection(self):
         saved = self.store.get("connection")
@@ -320,7 +420,7 @@ class MainWindow(QMainWindow):
         try:
             self.api = Lichess(credentials.unprotect(saved["token"]))
             self.account = saved["account"]
-            self.connection_label.setText(f'Saved connection: {saved["username"]}')
+            self.connection_label.setText(f'Signed in: {saved["username"]}')
         except (RuntimeError, ValueError, KeyError):
             self.status.setText("Could not unlock the saved connection. Click Connect on this Windows account.")
         self.set_busy(False)
@@ -329,6 +429,7 @@ class MainWindow(QMainWindow):
         def run(worker):
             token = oauth.connect(worker.browser.emit, worker.cancel)
             api = Lichess(token["access_token"])
+            api.on_diagnostic = worker.diagnostic.emit
             try:
                 account = api.account()
                 encrypted = credentials.protect(token["access_token"])
@@ -343,7 +444,7 @@ class MainWindow(QMainWindow):
                 self.api.close()
             self.api, account = result
             self.account = account["id"]
-            self.connection_label.setText(f'Connected as {account["username"]}')
+            self.connection_label.setText(f'Signed in: {account["username"]}')
             self.status.setText("Connected. Add games, then name a new study or click Refresh studies.")
         self.task(run, done, "Your browser will open for Lichess sign-in. Passwords and authenticator codes stay on Lichess.")
 
@@ -363,7 +464,7 @@ class MainWindow(QMainWindow):
             self.connection_label.setText("Not connected.")
             self.status.setText(message)
             self.destination.clear()
-            self.destination.addItem("Create a new private study", "")
+            self.destination.addItem("Choose a study — use Refresh studies to load the list", "")
         if self.api:
             self.task(run, done, "Disconnecting…")
 
@@ -376,17 +477,22 @@ class MainWindow(QMainWindow):
         def done(studies):
             last = self.store.get("last_study", "")
             self.destination.clear()
-            self.destination.addItem("Create a new private study", "")
+            self.destination.addItem("Choose a study", "")
             for study in studies:
                 self.destination.addItem(study["name"], study["id"])
                 if study["id"] == last:
                     self.destination.setCurrentIndex(self.destination.count() - 1)
             self.status.setText(f"Loaded {len(studies)} studies. Choose one or create a new private study.")
+            self.study_mode.setCurrentIndex(1)
         if self.api:
             self.task(run, done, "Loading your studies…")
 
     def destination_changed(self):
-        self.new_name.setEnabled(self.worker is None and not self.destination.currentData())
+        mode = self.study_mode.currentData()
+        self.study_fields.setCurrentIndex({"new": 0, "existing": 1, "link": 2}[mode])
+        self.new_name.setEnabled(self.worker is None and mode == "new")
+        self.study_hint.setText("New studies are private. More than 64 games continue automatically in numbered parts."
+                               if mode == "new" else "Adds chapters to your chosen study; its current settings are kept.")
 
     def open_files(self):
         paths, _ = QFileDialog.getOpenFileNames(self, "Choose PGN files", "", "PGN files (*.pgn);;All files (*)")
@@ -442,6 +548,7 @@ class MainWindow(QMainWindow):
 
     def reload_table(self):
         self.game_model.load_rows(self.store.games())
+        self.guide.setVisible(self.game_model.rowCount() == 0)
         self.update_counts()
 
     def update_counts(self):
@@ -516,9 +623,13 @@ class MainWindow(QMainWindow):
         if not rows:
             self.error("Select at least one valid unfinished game first.")
             return
-        destination = self.destination.currentData() or ""
-        link = self.study_link.text().strip()
-        if link:
+        mode = self.study_mode.currentData()
+        destination = (self.destination.currentData() or "") if mode == "existing" else ""
+        if mode == "existing" and not destination:
+            self.error("Choose an existing study. Click Refresh studies to load the list.")
+            return
+        if mode == "link":
+            link = self.study_link.text().strip()
             match = re.fullmatch(r"(?:https://lichess\.org/study/)?([A-Za-z0-9]{8})(?:/[A-Za-z0-9]{8})?/?", link)
             if not match:
                 self.error("Enter a Lichess study URL or its 8-character study ID.")
@@ -530,12 +641,17 @@ class MainWindow(QMainWindow):
             self.error("Enter a name for your new private study, or select an existing study.")
             return
         def run(worker):
-            uploader = Uploader(self.api, self.store, self.account, worker.ask, worker.progress.emit, worker.cancel)
+            uploader = Uploader(self.api, self.store, self.account, worker.ask, worker.progress.emit,
+                                worker.cancel, worker.waiting.emit)
             return uploader.run(rows, destination, name)
         def done(study_id):
-            self.status.setText("Upload pass finished. Use Open study to review your games on Lichess; use Retry / check unfinished for pending work.")
+            stopped = self.worker is not None and self.worker.cancel.is_set()
+            self.status.setText("Stopped. Completed uploads are saved; remaining games stay checked."
+                                if stopped else "Upload pass finished. Use Open study to review your games on Lichess.")
             if study_id:
                 self.study_link.setText(f"https://lichess.org/study/{study_id}")
+                self.study_mode.setCurrentIndex(2)
+        self.upload_ids = {row["id"] for row in rows}
         self.task(run, done, "Preparing selected games for upload…")
 
     def open_study(self):

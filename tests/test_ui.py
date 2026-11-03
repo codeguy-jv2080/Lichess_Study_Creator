@@ -33,7 +33,8 @@ def release_offscreen_windows(qt_application):
 
 def run_task_inline(fn, done, message):
     worker = SimpleNamespace(cancel=threading.Event(), ask=lambda *_: False,
-                             progress=SimpleNamespace(emit=lambda *_: None))
+                             progress=SimpleNamespace(emit=lambda *_: None),
+                             waiting=SimpleNamespace(emit=lambda *_: None))
     done(fn(worker))
 
 
@@ -202,7 +203,7 @@ def test_refresh_lists_studies_with_one_request_and_no_privacy_checks(tmp_path, 
         assert request.url.path == "/api/study/by/tester"
         return httpx.Response(200, text="\n".join(json.dumps(entry) for entry in entries))
     window = MainWindow(store)
-    window.api = Lichess("synthetic-test-value", transport=httpx.MockTransport(handler))
+    window.api = Lichess("synthetic-test-value", transport=httpx.MockTransport(handler), interval=0)
     window.account = "tester"
     monkeypatch.setattr(window, "task", run_task_inline)
     window.refresh_studies()
@@ -235,9 +236,10 @@ def test_upload_uses_connected_account_without_rechecking_visibility(tmp_path, m
         assert request.method == "POST" and request.url.path == "/api/study/study001/import-pgn"
         return httpx.Response(200, json={"chapters": [{"id": "sent0001", "name": game.name, "status": "*"}]})
     window = MainWindow(store)
-    window.api = Lichess("synthetic-test-value", transport=httpx.MockTransport(handler))
+    window.api = Lichess("synthetic-test-value", transport=httpx.MockTransport(handler), interval=0)
     window.account = "tester"
     window.study_link.setText("https://lichess.org/study/study001")
+    window.study_mode.setCurrentIndex(2)
     monkeypatch.setattr(window, "task", run_task_inline)
     window.upload(False)
     assert requests == [("GET", "/study/study001"), ("GET", "/api/study/study001.pgn"),
@@ -294,6 +296,7 @@ def test_stop_releases_worker_waiting_for_duplicate_choice(tmp_path, qt_applicat
     api.close = lambda: None
     window.api, window.account = api, "tester"
     window.study_link.setText("study001")
+    window.study_mode.setCurrentIndex(2)
     try:
         window.upload(False)
         pump_until(qt_application, lambda: window.question_dialog is not None)
@@ -303,6 +306,79 @@ def test_stop_releases_worker_waiting_for_duplicate_choice(tmp_path, qt_applicat
         assert api.create_calls == api.upload_calls == 0
         assert all(row["status"] == "ready" for row in store.games())
     finally:
+        if window.worker is not None:
+            window.stop()
+            pump_until(qt_application, lambda: window.worker is None)
+        window.close()
+
+
+def test_study_modes_show_only_relevant_fields_and_ignore_hidden_values(tmp_path, monkeypatch):
+    store = Store(tmp_path / "app.sqlite3")
+    game = one_game(PGN)
+    store.add(game.raw, game.name, game.fingerprint)
+    window = MainWindow(store)
+    api = FakeApi()
+    api.close = lambda: None
+    window.api, window.account = api, "tester"
+    monkeypatch.setattr(window, "task", run_task_inline)
+    window.new_name.setText("New batch")
+    window.study_link.setText("stale hidden link")
+    window.destination.addItem("Existing", "study001")
+    window.destination.setCurrentIndex(1)
+    assert window.study_fields.currentWidget() is window.new_name
+    window.study_mode.setCurrentIndex(1)
+    assert window.study_fields.currentIndex() == 1
+    assert window.new_name.isHidden() and window.study_link.isHidden()
+    window.study_mode.setCurrentIndex(2)
+    assert window.study_fields.currentWidget() is window.study_link
+    window.study_mode.setCurrentIndex(0)
+    window.upload(False)
+    assert api.create_calls == 1
+    assert api.studies[store.get("last_study")]["name"] == "New batch"
+    assert window.study_mode.currentData() == "link"
+    assert window.study_link.text().endswith(store.get("last_study"))
+    window.close()
+
+
+def test_countdown_stays_responsive_and_stop_cancels_without_network(tmp_path, qt_application):
+    from analyze_with_lichess.lichess import RequestCancelled
+    store = Store(tmp_path / "app.sqlite3")
+    key = store.add(PGN, "Test", "synthetic")
+    window = MainWindow(store)
+    calls = []
+    api = Lichess("synthetic-test-value", transport=httpx.MockTransport(
+        lambda request: calls.append(request) or httpx.Response(429)))
+    window.api = api
+    window.upload_ids = {key}
+    outcomes, ticks = [], []
+    def run(worker):
+        with api.upload_session(worker.cancel, worker.waiting.emit):
+            try:
+                api.request("POST", "/synthetic")
+            except RequestCancelled:
+                return "stopped"
+    timer = QTimer()
+    timer.setInterval(5)
+    timer.timeout.connect(lambda: ticks.append(True))
+    timer.start()
+    try:
+        window.task(run, outcomes.append, "Uploading…")
+        pump_until(qt_application, lambda: "Resumes in" in window.progress_bar.format())
+        assert "automatically" in window.status.text() and window.question_dialog is None
+        assert window.details_button.isEnabled() and window.request_details[-1]["status"] == 429
+        window.details_button.click()
+        assert window.details_dialog is not None and not window.details_dialog.isModal()
+        assert "Server Retry-After header: Not provided" in window.details_text.toPlainText()
+        assert "Wait chosen by app: 60 seconds" in window.details_text.toPlainText()
+        assert len(calls) == 1
+        pump_until(qt_application, lambda: len(ticks) >= 3)
+        window.stop_button.click()
+        pump_until(qt_application, lambda: window.worker is None, timeout=2)
+        assert outcomes == ["stopped"] and len(calls) == 1
+        assert "Resumes in" not in window.progress_bar.format()
+        assert window.details_button.isEnabled()
+    finally:
+        timer.stop()
         if window.worker is not None:
             window.stop()
             pump_until(qt_application, lambda: window.worker is None)

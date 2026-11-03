@@ -13,17 +13,19 @@ access. Keep the EXE and the _internal folder together. Do not run the app
 directly from inside a ZIP.
 
 FIRST UPLOAD
-1. Click Connect to Lichess. Complete sign-in in your normal browser.
+1. Click Connect at the top. Complete sign-in in your normal browser.
    Enter your password and authenticator code only on lichess.org.
 2. Click Open PGN files, drag your PGN files into the app, or click Paste PGN.
 3. Check the games you want. You may edit the chapter names.
-   For just a few games from a large file, click Unselect all below the list,
+   For just a few games from a large file, click Unselect all above the list,
    then check those games. Select all checks every valid game again.
    Or click Select N games and enter a number, such as 300. That many games
    are checked at random and the rest are unchecked. List order stays the same.
    Loading files and changing checks do not upload anything.
-4. Type a name for a new private study, or click Refresh studies to choose
-   an existing study. Refresh loads the list once without checking privacy.
+4. In the Study selector below the list, choose New study and type its name,
+   Existing study and click Refresh studies, or Paste link / ID.
+   Only the fields for your choice appear. Refresh loads the list once
+   without checking privacy.
 5. Click Upload selected games, then Open study to analyze on Lichess.
    Only checked games are included in the upload.
 
@@ -33,13 +35,67 @@ Use Open study to check the games yourself.
 New studies are private. Existing studies keep their current settings;
 the app uploads to your chosen study without checking its visibility.
 
+OTHER LIST BUTTONS
+Export selected saves the checked, valid games to a PGN file you choose on
+your computer. It does not upload them or change your source files. You can
+also export games that have already been uploaded.
+
+Select all ready checks unfinished games, including failed or uncertain
+uploads that may need another attempt or a check. It unchecks uploaded,
+skipped, and invalid rows. It does not start uploading.
+
+Clear finished rows removes uploaded, skipped, and invalid rows from the
+visible list. Unfinished rows stay. It keeps your source files, upload
+records, and Lichess studies.
+
 LARGER BATCHES
-A batch of 64 or fewer games uses your plain study name. For more games,
-study titles use the same name followed by pt 1, pt 2, and so on.
+For a new study, a batch of 64 or fewer games uses your plain study name.
+For more games, study titles use the same name followed by pt 1, pt 2, and so on.
+When adding to an existing study, its current chapters count toward the limit.
 When a study reaches 64 chapters, the app automatically creates the next part
 and continues with your remaining selected games. No confirmation is needed.
 Use Stop if you want to halt the batch.
 Part numbers are not added to game/chapter names.
+
+DUPLICATE GAMES
+If a selected game matches an earlier selection or a game in the current
+destination study, the app asks whether to upload another copy. Choose No
+to skip it or Yes to add a copy. Existing chapters are never overwritten.
+Matching uses the starting position, variant, players, date, result, and
+main-line moves; changing just the chapter name does not make a game different.
+
+The check is limited to the current destination, not every study or earlier
+part. Once a study is full, the app moves to the next part before checking
+that game's match there. Clear list keeps upload records, but reloading a
+PGN does not check it against your full upload history. The destination check
+happens when you upload.
+
+UPLOAD SPEED AND PAUSES
+Uploads normally start about one second apart. If a request takes longer,
+the app waits for it to finish before starting the next one.
+If Lichess asks the app to wait, a countdown appears and the upload resumes
+automatically. Repeated rejections cause longer waits and gentler pacing.
+Stop cancels the wait immediately. Completed uploads stay saved; remaining
+games stay checked. Pacing cannot remove a limit imposed by Lichess.
+
+If a request fails or the countdown repeats, click Details beside the progress
+bar. It shows which operation failed, the HTTP status, the server's wait header
+and sanitized message, and the wait chosen by the app. A missing server wait
+header is shown as Not provided. You can select and copy the text to share it.
+Opening Details makes no extra requests. Details disappear when the app closes;
+credentials and game contents are omitted, and no diagnostic log is saved.
+
+IF A STUDY WAS DELETED OR YOU SEE HTTP 404
+HTTP 404 means the requested study or another resource was not found.
+A deleted study can remain in the dropdown until you click Refresh studies.
+Refresh, then choose a study that still exists. If you use Paste link / ID,
+replace the old link with the intended study's current link instead.
+If the cause is unclear, dismiss the message and open Details to see which
+request failed. The app does not automatically retry a 404.
+
+HTTP 429 is a different error: Lichess has limited requests. During an upload,
+the countdown shows when the app will try again, not a guaranteed end to the
+restriction. Clearing the list or reconnecting does not reset that limit.
 
 TO START WITH A CLEAR LIST
 Click Clear list and confirm. Your connection, appearance, upload records,
@@ -61,3 +117,9 @@ If an upload needs attention, read its Status message. Retry / check unfinished
 checks uncertain uploads first and does not blindly send another copy.
 
 The app is currently unsigned. Check that it came from a source you trust.
+
+LICENSE AND SOURCE
+This app is free software under GNU GPL version 3 or later. See LICENSE and
+COPYRIGHT.txt. There is no warranty. SOURCE_CODE.txt explains how to get the
+matching source and rebuild the app. Third-party license notices are included.
+This is an independent app, not an official Lichess application.

@@ -1,9 +1,13 @@
 """Small synchronous client; the UI always calls it on a worker thread."""
 from dataclasses import dataclass
+from contextlib import contextmanager
+from email.utils import parsedate_to_datetime
 import json
+import math
 import re
 import time
 import httpx
+from .diagnostics import describe_response
 
 BASE = "https://lichess.org"
 
@@ -18,6 +22,10 @@ class Uncertain(ApiError):
 
 class RateLimited(ApiError):
     pass
+
+
+class RequestCancelled(ApiError):
+    """Stopped before sending a request, including a rejected request's retry."""
 
 
 def identifier(value):
@@ -35,32 +43,100 @@ class Study:
 
 
 class Lichess:
-    def __init__(self, token, transport=None):
+    def __init__(self, token, transport=None, *, interval=1.0):
         self.client = httpx.Client(base_url=BASE, headers={"Authorization": f"Bearer {token}",
                     "User-Agent": "Analyze-with-Lichess/0.1"}, timeout=40,
                     follow_redirects=False, transport=transport)
         self.next_request = 0.0
+        self.next_start = 0.0
+        self.interval = interval
+        self._clock = time.monotonic
+        self._cancel = None
+        self._waiting = None
+        self.on_diagnostic = None
+        self.request_number = 0
+
+    def _record_response(self, method, path, response, kwargs, wait=0, rejection=0):
+        if self.on_diagnostic is not None:
+            token = self.client.headers.get("Authorization", "").removeprefix("Bearer ")
+            self.on_diagnostic(describe_response(method, path, response, token=token,
+                submitted=kwargs.get("data"), number=self.request_number, wait=wait, rejection=rejection))
+
+    @contextmanager
+    def upload_session(self, cancel, waiting):
+        self._cancel, self._waiting = cancel, waiting
+        try:
+            yield
+        finally:
+            self._cancel = self._waiting = None
+
+    def _sleep(self, seconds):
+        if self._cancel is not None:
+            self._cancel.wait(seconds)
+        else:
+            time.sleep(seconds)
+
+    def _wait_for_turn(self):
+        notified = False
+        while True:
+            if self._cancel is not None and self._cancel.is_set():
+                raise RequestCancelled("Stopped before sending the next request.")
+            now = self._clock()
+            limited = self.next_request > now
+            if limited and self._cancel is None:
+                raise RateLimited("Lichess asked us to wait. Try again later.")
+            remaining = max(self.next_request, self.next_start) - now
+            if remaining <= 0:
+                if notified and self._waiting:
+                    self._waiting(0)
+                return
+            if limited and self._waiting:
+                self._waiting(math.ceil(self.next_request - now))
+                notified = True
+            self._sleep(min(1.0, remaining))
+
+    @staticmethod
+    def retry_delay(value):
+        try:
+            delay = int(value)
+        except (ValueError, TypeError):
+            try:
+                delay = math.ceil(parsedate_to_datetime(value).timestamp() - time.time())
+            except (ValueError, TypeError, OverflowError):
+                delay = 60
+        return max(60, delay)
 
     def close(self):
         self.client.close()
 
     def request(self, method, path, **kwargs):
-        if time.monotonic() < self.next_request:
-            raise RateLimited("Lichess asked us to wait. Try again after the one-minute cooldown.")
         mutation = method not in {"GET", "HEAD"}
-        try:
-            r = self.client.request(method, path, **kwargs)
-        except httpx.HTTPError:
-            if mutation:
-                raise Uncertain("Connection interrupted. Checking the destination before any retry.") from None
-            raise ApiError("Could not reach Lichess. Check your connection and retry.") from None
-        if r.status_code == 429:
+        rejections = 0
+        while True:
+            self._wait_for_turn()
+            # Space request STARTS, so slow responses do not add another full delay.
+            self.next_start = self._clock() + self.interval
+            self.request_number += 1
             try:
-                delay = max(60, int(r.headers.get("Retry-After", "60")))
-            except ValueError:
-                delay = 60
-            self.next_request = time.monotonic() + delay
-            raise RateLimited(f"Lichess rate limit: wait at least {delay} seconds, then retry.")
+                r = self.client.request(method, path, **kwargs)
+            except httpx.HTTPError:
+                if mutation:
+                    raise Uncertain("Connection interrupted. Checking the destination before any retry.") from None
+                raise ApiError("Could not reach Lichess. Check your connection and retry.") from None
+            if r.status_code != 429:
+                if not 200 <= r.status_code < 300:
+                    self._record_response(method, path, r, kwargs)
+                break
+            rejections += 1
+            delay = max(self.retry_delay(r.headers.get("Retry-After")),
+                        min(3600, 60 * 2 ** min(rejections - 1, 6)))
+            self.next_request = self._clock() + delay
+            self._record_response(method, path, r, kwargs, delay, rejections)
+            # A limited connection resumes more gently; no extra probes or polling.
+            self.interval = min(5.0, max(2.0, self.interval + 1.0))
+            if self._cancel is None:
+                raise RateLimited(f"Lichess rate limit: wait at least {delay} seconds, then retry.")
+            # Only an explicit rejection is retried. Timeouts/ambiguous writes are not.
         if r.status_code in {401, 403}:
             raise ApiError("Lichess denied access. Reconnect or check study ownership and permissions.")
         if r.status_code >= 500 and mutation:

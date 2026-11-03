@@ -4,7 +4,7 @@ from analyze_with_lichess.lichess import Lichess, ApiError, Uncertain, RateLimit
 
 
 def client(handler):
-    return Lichess("synthetic-test-value", transport=httpx.MockTransport(handler))
+    return Lichess("synthetic-test-value", transport=httpx.MockTransport(handler), interval=0)
 
 
 @pytest.mark.parametrize("visibility", ["private", "public", "unlisted", None])

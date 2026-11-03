@@ -13,7 +13,7 @@ def stylesheet(dark=False):
         QLabel#title {{ font-size: 21pt; font-weight: 650; }}
         QLabel#subtitle, QLabel#hint {{ color: {secondary}; }}
         QLabel#error {{ color: {danger}; }}
-        QPushButton {{ background: {control}; border: 1px solid #858585; border-radius: 5px; padding: 8px 14px; }}
+        QPushButton {{ background: {control}; border: 1px solid #858585; border-radius: 5px; padding: 6px 10px; }}
         QPushButton:hover {{ background: {hover}; }}
         QPushButton:focus, QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{ border: 2px solid {focus}; }}
         QPushButton#primary {{ background: #007BFF; color: #FFFFFF; font-weight: 600; }}

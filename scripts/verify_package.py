@@ -35,13 +35,15 @@ def assemble():
     if not compiler_exe.is_relative_to((ROOT / "build").resolve()):
         raise RuntimeError("Compiler executable is outside the build cache")
     shutil.copy2(compiler_exe, DIST / "Analyze with Lichess.exe")
-    for name in ("START HERE.txt", "THIRD_PARTY_NOTICES.txt"):
+    for name in ("START HERE.txt", "THIRD_PARTY_NOTICES.txt", "LICENSE", "COPYRIGHT.txt", "SOURCE_CODE.txt"):
         shutil.copy2(ROOT / name, DIST / name)
 
 
 def verify():
     executable = DIST / "Analyze with Lichess.exe"
-    for relative in ["Analyze with Lichess.exe", "_internal/python312.dll", "_internal/PySide6/Qt6Widgets.dll", "START HERE.txt"]:
+    for relative in ["Analyze with Lichess.exe", "_internal/python312.dll", "_internal/PySide6/Qt6Widgets.dll", "START HERE.txt",
+                     "LICENSE", "COPYRIGHT.txt", "SOURCE_CODE.txt", "_internal/licenses/upstream/qtbase.txt",
+                     "_internal/licenses/upstream/pyside-setup.txt"]:
         if not (DIST / relative).is_file():
             raise RuntimeError(f"Missing runtime file: {relative}")
     # Local data may already exist after user operation. Never erase or export it.

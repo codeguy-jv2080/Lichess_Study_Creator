@@ -20,7 +20,8 @@ def self_test(report):
         from analyze_with_lichess.credentials import protect, unprotect
         from analyze_with_lichess.pgn import one_game
         from analyze_with_lichess.ui import MainWindow
-        from analyze_with_lichess.lichess import Lichess
+        from analyze_with_lichess.lichess import Lichess, RequestCancelled
+        import httpx
         report.write_text(json.dumps({"ok": False, "stage": "HTTPS certificate loading"}), encoding="utf-8")
         network_client = Lichess("synthetic-diagnostic-value")
         network_client.close()  # Construction only: no network request or account access.
@@ -64,10 +65,41 @@ def self_test(report):
                     time.sleep(.001)
                 raise RuntimeError("The offscreen worker confirmation did not finish.")
             assert outcomes == [(True, True)]
+            requests, cancelled = [], []
+            rate_api = Lichess("synthetic-diagnostic-value", transport=httpx.MockTransport(
+                lambda request: requests.append(request) or httpx.Response(429)))
+            def rate_wait(worker):
+                rate_api.on_diagnostic = worker.diagnostic.emit
+                with rate_api.upload_session(worker.cancel, worker.waiting.emit):
+                    try:
+                        rate_api.request("POST", "/synthetic")
+                    except RequestCancelled:
+                        return "cancelled"
+            window.task(rate_wait, cancelled.append, "Testing the offscreen countdown.")
+            deadline = time.monotonic() + 5
+            saw_countdown = False
+            while window.worker is not None and time.monotonic() < deadline:
+                app.processEvents()
+                if "Resumes in" in window.progress_bar.format():
+                    saw_countdown = True
+                    window.stop()
+                time.sleep(.001)
+            if window.worker is not None:
+                window.stop()
+                window.worker.wait(5000)
+                app.processEvents()
+            rate_api.close()
+            assert saw_countdown and cancelled == ["cancelled"] and len(requests) == 1
+            assert window.details_button.isEnabled()
+            assert window.request_details[-1]["status"] == 429
+            assert window.request_details[-1]["retry_after"] == "Not provided"
+            window.show_request_details()
+            assert "Wait chosen by app: 60 seconds" in window.details_text.toPlainText()
+            window.details_dialog.close()
             window.close()
             window.deleteLater()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            result = {"ok": True, "checks": ["HTTPS certificate loading", "SQLite fresh storage", "PGN parsing", "Windows DPAPI", "Qt offscreen interface", "Light and Dark", "Incremental upload progress", "Model-based bulk and N-game selection", "Threaded nonblocking duplicate prompt"]}
+            result = {"ok": True, "checks": ["HTTPS certificate loading", "SQLite fresh storage", "PGN parsing", "Windows DPAPI", "Qt offscreen interface", "Light and Dark", "Incremental upload progress", "Model-based bulk and N-game selection", "Threaded nonblocking duplicate prompt", "Mocked rate-limit countdown and immediate Stop", "Sanitized request details without additional requests"]}
     except Exception as exc:
         import traceback
         result = {"ok": False, "error": type(exc).__name__ + ": " + str(exc),

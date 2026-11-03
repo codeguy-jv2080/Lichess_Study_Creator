@@ -1,11 +1,14 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "analyze-with-lichess"
 version = "0.1.0"
 description = "Upload PGN games to Lichess studies from Windows."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "COPYRIGHT.txt", "THIRD_PARTY_NOTICES.txt", "licenses/third-party/*.txt"]
 requires-python = ">=3.12"
 dependencies = ["PySide6-Essentials>=6.8,<7", "chess==1.11.2", "httpx>=0.28,<0.29"]
 

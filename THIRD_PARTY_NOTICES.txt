@@ -1,4 +1,6 @@
-Analyze with Lichess uses these third-party components:
+Analyze with Lichess is GPL-3.0-or-later; see LICENSE and COPYRIGHT.txt.
+Third-party components retain their own copyright and license terms.
+The portable app uses these components:
 
 Python — Python Software Foundation license.
 PySide6 Essentials / Shiboken6 / Qt — LGPLv3/GPLv3 and Qt third-party licenses.
@@ -8,11 +10,23 @@ Certifi — Mozilla Public License 2.0 (certificate bundle).
 IDNA — BSD-3-Clause license.
 typing_extensions — Python Software Foundation license.
 PyInstaller — GPL with its bootloader exception permitting bundled apps.
+OpenSSL — Apache License 2.0.
+Mesa software OpenGL renderer — MIT-style licenses; see its original notices.
+LLVM used by that renderer — University of Illinois/NCSA and other notices.
+Microsoft Windows/Visual C++ runtime DLLs — Microsoft runtime terms, not GPL.
 
-Exact license texts supplied by the installed distributions are included in
-_internal/licenses in the portable package. Source for this application and
-its build scripts is supplied in the project folder. Build dependencies are
-recorded in requirements-lock.txt. Third-party source projects:
+License texts supplied by installed distributions are in _internal/licenses.
+Additional original notices collected from the matching upstream source
+archives are in _internal/licenses/upstream. These include the open-source
+Qt/PySide licenses even where the installed wheel omitted their texts.
+Some source archives contain material not used by this application; each
+component's own file-level notices govern that material.
+
+The matching Analyze with Lichess-source.zip includes application/build
+source and the dependency source archives. SOURCE_CODE.txt explains access
+and rebuilding. Exact versions, download URLs, and SHA-256 checksums are
+in dependency-sources.json; build versions are in requirements-lock.txt.
+Third-party source projects:
 https://www.python.org/
 https://code.qt.io/cgit/pyside/pyside-setup.git/
 https://code.qt.io/cgit/qt/
@@ -25,8 +39,10 @@ https://github.com/certifi/python-certifi
 https://github.com/kjd/idna
 https://github.com/python/typing_extensions
 https://github.com/pyinstaller/pyinstaller
+https://www.openssl.org/
+https://www.mesa3d.org/
+https://llvm.org/
 
-This local build has not been published. Before distributing the application
-to others, provide the applicable source and licensing required by these
-components. No owner credentials, PGNs, queue, preferences, or databases are
-part of the distribution inputs.
+Distribute the matching source ZIP alongside the portable ZIP, and preserve
+these notices and the applicable licenses. Prepared downloads exclude local
+credentials, PGNs, upload records, preferences, databases, and logs.

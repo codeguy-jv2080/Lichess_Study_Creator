@@ -1,7 +1,7 @@
 """Serial uploads, durable intent, and reconciliation of interrupted uploads."""
 import json
 import re
-from .lichess import ApiError, Uncertain, RateLimited
+from .lichess import ApiError, Uncertain, RateLimited, RequestCancelled
 from .pgn import one_game, parse_games
 
 
@@ -19,10 +19,11 @@ def part_name(base, number):
 
 
 class Uploader:
-    def __init__(self, api, store, account, ask, progress, cancel):
+    def __init__(self, api, store, account, ask, progress, cancel, waiting=lambda seconds: None):
         self.api, self.store, self.account = api, store, account
         self.ask, self.progress, self.cancel = ask, progress, cancel
         self.snapshots = {}
+        self.waiting = waiting
 
     def report(self, row, status, message, **fields):
         self.store.update(row["id"], status=status, message=message, **fields)
@@ -61,6 +62,7 @@ class Uploader:
             raise
         # Record the ID before further reads, so a lost connection cannot lose it.
         self.store.update_creation(key, study=study_id, state="created")
+        self.store.set("last_study", study_id)
         study, games = self._snapshot(study_id)
         if study.owner != self.account or len(study.chapters) != 1 or list(games[0].game.mainline_moves()):
             raise ApiError("New study has unexpected content. Inspect it before continuing; nothing was deleted.")
@@ -140,6 +142,13 @@ class Uploader:
         raise Uncertain("Upload outcome remains uncertain. No duplicate upload was attempted.")
 
     def run(self, rows, destination="", new_name=""):
+        with self.api.upload_session(self.cancel, self.waiting):
+            try:
+                return self._run(rows, destination, new_name)
+            except RequestCancelled:
+                return self.store.get("last_study", destination)
+
+    def _run(self, rows, destination="", new_name=""):
         # Cache only for this upload pass; update it from successful responses.
         self.snapshots.clear()
         study_id = destination
@@ -209,6 +218,10 @@ class Uploader:
             except Uncertain:
                 self.reconcile(row, self.store.attempt(row["id"]))
                 continue
+            except RequestCancelled:
+                self.store.finish_attempt(row["id"], "failed")
+                self.report(row, "ready", "Stopped before sending. Ready to resume.")
+                raise
             except ApiError as exc:
                 self.store.finish_attempt(row["id"], "failed")
                 self.report(row, "failed", str(exc))

@@ -1,0 +1,32 @@
+SOURCE CODE AND REBUILDING
+
+Analyze with Lichess is licensed under GPL-3.0-or-later. See LICENSE and
+COPYRIGHT.txt. The portable download is accompanied by:
+
+  Analyze with Lichess-source.zip
+  SHA256SUMS.txt
+
+The matching source archive contains the application source, tests,
+documentation, dependency versions, build/packaging scripts, and original
+source archives for the bundled open-source dependencies. The dependencies
+directory in that archive contains the upstream source archives. Their
+versions, public download URLs, and SHA-256 hashes are recorded in
+dependency-sources.json. No account, PGN collection, or user database is
+included. These are source materials, not an extra application edition.
+
+Extract the source archive and follow README.md to create a Python 3.12
+environment, install requirements-lock.txt, run tests, and build the app.
+RELEASE.md explains how to prepare the portable and source downloads.
+The application source remains editable; no signing or activation key is
+required to build and run a modified version.
+
+Qt and PySide/Shiboken libraries are dynamically loaded from _internal.
+They may be replaced with compatible rebuilt libraries. Keep the required
+module names, DLL names, and supported Python/Qt ABI, or rebuild the full
+application using compatible replacements. The upstream archives contain
+their own build instructions. The app does not enforce library signatures.
+
+Anyone redistributing the binary must provide the matching source and
+preserve applicable notices and licenses. Publish the matching source ZIP
+alongside the portable ZIP with equivalent access. Keep those source
+materials available for as long as you distribute that binary.
