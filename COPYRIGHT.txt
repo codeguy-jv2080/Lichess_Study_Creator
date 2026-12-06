@@ -1,5 +1,5 @@
-Analyze with Lichess
-Copyright (C) 2026 Analyze with Lichess contributors
+Lichess Study Creator
+Copyright (C) 2026 Lichess Study Creator contributors
 SPDX-License-Identifier: GPL-3.0-or-later
 
 This program is free software: you can redistribute it and/or modify it

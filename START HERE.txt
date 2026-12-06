@@ -1,16 +1,24 @@
-ANALYZE WITH LICHESS
+LICHESS STUDY CREATOR
 Upload PGN games to your Lichess studies.
 
 START THE APP
 1. If you received a ZIP, right-click it and choose Extract All first.
-2. Open the extracted "Analyze with Lichess" folder.
-3. Double-click "Analyze with Lichess.exe" (Type: Application).
+2. Open the extracted "Lichess Study Creator" folder.
+3. Double-click "Lichess Study Creator.exe" (Type: Application).
    Windows may hide the .exe ending. The application is still named
-   "Analyze with Lichess".
+   "Lichess Study Creator".
 
 You do not need Python, a command prompt, an installation, or administrator
 access. Keep the EXE and the _internal folder together. Do not run the app
 directly from inside a ZIP.
+
+UPGRADING FROM ANALYZE WITH LICHESS
+Close the old app. Rename its existing folder to "Lichess Study Creator"
+and its EXE to "Lichess Study Creator.exe". Extract the new package into
+that same folder and replace application files. Keep the data folder;
+it holds your saved sign-in. The new download contains no personal data.
+Update any shortcut to point to the renamed EXE. Keep one working folder.
+Both Light and Dark modes remain available. No database reset is needed.
 
 FIRST UPLOAD
 1. Click Connect at the top. Complete sign-in in your normal browser.
@@ -123,3 +131,5 @@ This app is free software under GNU GPL version 3 or later. See LICENSE and
 COPYRIGHT.txt. There is no warranty. SOURCE_CODE.txt explains how to get the
 matching source and rebuild the app. Third-party license notices are included.
 This is an independent app, not an official Lichess application.
+Version 0.2.0 is the renamed application. Existing 0.1.0 releases keep their
+original name; the rename does not alter your studies on Lichess.

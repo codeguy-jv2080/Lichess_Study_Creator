@@ -1,9 +1,9 @@
 SOURCE CODE AND REBUILDING
 
-Analyze with Lichess is licensed under GPL-3.0-or-later. See LICENSE and
+Lichess Study Creator is licensed under GPL-3.0-or-later. See LICENSE and
 COPYRIGHT.txt. The portable download is accompanied by:
 
-  Analyze with Lichess-source.zip
+  Lichess Study Creator-source.zip
   SHA256SUMS.txt
 
 The matching source archive contains the application source, tests,

@@ -46,8 +46,8 @@ def public_source(name):
 
 
 def portable_files(root, manifest):
-    app = root / "dist/Analyze with Lichess"
-    names = ["Analyze with Lichess.exe", *PUBLIC_DOCS]
+    app = root / "dist/Lichess Study Creator"
+    names = ["Lichess Study Creator.exe", *PUBLIC_DOCS]
     for name, _, kind in manifest["files"]:
         if kind == "SYMLINK":
             raise ValueError("Unexpected runtime symlink")
@@ -144,13 +144,13 @@ def verify_portable_archive(target, root):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(member) as source, path.open("wb") as output:
                     shutil.copyfileobj(source, output)
-        app = staging / "Analyze with Lichess"
+        app = staging / "Lichess Study Creator"
         if (app / "data").exists():
             raise ValueError("The portable archive contains user storage")
         report = staging / "smoke.json"
         env = os.environ.copy()
         env["QT_QPA_PLATFORM"] = "offscreen"
-        result = subprocess.run([str(app / "Analyze with Lichess.exe"), "--self-test", str(report)],
+        result = subprocess.run([str(app / "Lichess Study Creator.exe"), "--self-test", str(report)],
                                 env=env, creationflags=subprocess.CREATE_NO_WINDOW,
                                 capture_output=True, timeout=120)
         checks = json.loads(report.read_text(encoding="utf-8")) if report.exists() else {}
@@ -165,14 +165,14 @@ def prepare(root=ROOT, allow_download=False):
     runtime = json.loads((root / "build/runtime-manifest.json").read_text(encoding="utf-8"))
     portable = portable_files(root, runtime)
     verification = json.loads((root / "build/package-verification.json").read_text(encoding="utf-8"))
-    if not verification["smoke_test"]["ok"] or sha256(portable["Analyze with Lichess.exe"]) != verification["executable_sha256"]:
+    if not verification["smoke_test"]["ok"] or sha256(portable["Lichess Study Creator.exe"]) != verification["executable_sha256"]:
         raise ValueError("The canonical executable has not passed package verification.")
     # All prerequisites and input hashes are checked before replacing either ZIP.
-    portable_members = {"Analyze with Lichess/" + name: path for name, path in portable.items()}
-    source_members = {"Analyze with Lichess-source/" + name: path for name, path in source.items()}
-    source_members.update({"Analyze with Lichess-source/dependencies/" + name: path for name, path in dependencies.items()})
-    outputs = [(root / "dist/Analyze with Lichess-portable.zip", portable_members),
-               (root / "dist/Analyze with Lichess-source.zip", source_members)]
+    portable_members = {"Lichess Study Creator/" + name: path for name, path in portable.items()}
+    source_members = {"Lichess Study Creator-source/" + name: path for name, path in source.items()}
+    source_members.update({"Lichess Study Creator-source/dependencies/" + name: path for name, path in dependencies.items()})
+    outputs = [(root / "dist/Lichess Study Creator-portable.zip", portable_members),
+               (root / "dist/Lichess Study Creator-source.zip", source_members)]
     for target, members in outputs:
         write_archive(target, members)
     smoke = verify_portable_archive(outputs[0][0], root)

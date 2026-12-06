@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">Lichess Study Creator</title>
+  <desc id="description">A white chess knight above an open book on a solid blue rounded square.</desc>
+  <rect x="8" y="8" width="496" height="496" rx="72" fill="#007BFF"/>
+  <g fill="#FFFFFF">
+    <path d="M214 66 L220 99 L195 122 L195 133 L155 181 Q150 188 152 199 L165 206 Q178 211 188 200 L201 190 Q231 188 252 164 C254 205 219 228 202 255 Q191 274 191 288 H211 Q208 300 194 304 C179 308 181 322 193 322 H307 C320 322 324 310 311 302 L302 300 C290 279 293 248 312 221 C337 186 335 146 307 115 C285 90 261 87 249 89 C238 77 229 71 214 66 Z"/>
+    <path d="M260 93 C323 87 363 130 361 175 C362 205 347 228 330 242 C355 197 347 150 312 124 C299 112 280 102 260 93 Z"/>
+    <path d="M204 333 H308 C326 333 334 341 337 357 C306 363 278 375 256 392 C234 375 206 363 175 357 C178 341 186 333 204 333 Z"/>
+    <path d="M94 361 C159 348 220 371 249 410 V460 C206 437 141 425 74 439 Z"/>
+    <path d="M418 361 C353 348 292 371 263 410 V460 C306 437 371 425 438 439 Z"/>
+  </g>
+  <path d="M206 139 Q222 133 236 138 Q223 152 207 154 Z" fill="#007BFF"/>
+</svg>

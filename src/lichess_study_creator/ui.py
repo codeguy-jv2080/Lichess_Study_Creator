@@ -16,6 +16,7 @@ from .theme import stylesheet
 from .uploads import Uploader
 from .game_table import GameTableModel
 from .diagnostics import format_details
+from .branding import application_icon, configure_window, clear_window
 
 
 class Worker(QThread):
@@ -67,7 +68,9 @@ class MainWindow(QMainWindow):
         self.request_details = []
         self.details_dialog = None
         self.details_text = None
-        self.setWindowTitle("Analyze with Lichess")
+        self.taskbar_hwnd = None
+        self.setWindowTitle("Lichess Study Creator")
+        self.setWindowIcon(application_icon())
         self.resize(1160, 820)
         self.setMinimumSize(960, 600)
         self.setAcceptDrops(True)
@@ -77,7 +80,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(8)
         title_row = QHBoxLayout()
-        title = QLabel("Analyze with Lichess")
+        title = QLabel("Lichess Study Creator")
         title.setObjectName("title")
         title_row.addWidget(title)
         title_row.addStretch()
@@ -230,6 +233,7 @@ class MainWindow(QMainWindow):
         self.reload_table()
         self.set_busy(False)
         self.restore_connection()
+        configure_window(self)
 
     def set_theme(self, mode, save=True):
         self.setStyleSheet(stylesheet(mode == "dark"))
@@ -682,4 +686,5 @@ class MainWindow(QMainWindow):
             return
         if self.api:
             self.api.close()
+        clear_window(self)
         event.accept()

@@ -1,8 +1,8 @@
 import threading
 import httpx
 import pytest
-from analyze_with_lichess.diagnostics import describe_response, format_details
-from analyze_with_lichess.lichess import RequestCancelled
+from lichess_study_creator.diagnostics import describe_response, format_details
+from lichess_study_creator.lichess import RequestCancelled
 from test_request_pacing import simulated_client
 
 

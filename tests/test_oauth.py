@@ -1,8 +1,8 @@
 import base64
 import hashlib
 import pytest
-from analyze_with_lichess.oauth import make_pkce, validate_callback
-from analyze_with_lichess.lichess import ApiError
+from lichess_study_creator.oauth import make_pkce, validate_callback
+from lichess_study_creator.lichess import ApiError
 
 
 def test_pkce_uses_s256_and_fresh_state():

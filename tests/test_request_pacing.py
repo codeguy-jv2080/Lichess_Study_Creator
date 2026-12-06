@@ -3,10 +3,10 @@ from email.utils import formatdate
 import threading
 import httpx
 import pytest
-from analyze_with_lichess.lichess import Lichess, RateLimited, RequestCancelled, Uncertain
-from analyze_with_lichess.pgn import one_game
-from analyze_with_lichess.storage import Store
-from analyze_with_lichess.uploads import Uploader
+from lichess_study_creator.lichess import Lichess, RateLimited, RequestCancelled, Uncertain
+from lichess_study_creator.pgn import one_game
+from lichess_study_creator.storage import Store
+from lichess_study_creator.uploads import Uploader
 from test_uploads import FakeApi, PGN
 
 
@@ -109,7 +109,7 @@ def test_automatic_retry_never_repeats_ambiguous_post_timeout():
 
 
 def test_retry_after_accepts_http_date_and_rejects_invalid_values(monkeypatch):
-    monkeypatch.setattr("analyze_with_lichess.lichess.time.time", lambda: 1000000)
+    monkeypatch.setattr("lichess_study_creator.lichess.time.time", lambda: 1000000)
     assert Lichess.retry_delay(formatdate(1000120, usegmt=True)) == 120
     for value in (None, "garbage", "0", "-1", "10"):
         assert Lichess.retry_delay(value) == 60

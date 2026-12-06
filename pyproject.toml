@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "analyze-with-lichess"
-version = "0.1.0"
-description = "Upload PGN games to Lichess studies from Windows."
+name = "lichess-study-creator"
+version = "0.2.0"
+description = "Create and populate Lichess studies from PGN collections on Windows."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE", "COPYRIGHT.txt", "THIRD_PARTY_NOTICES.txt", "licenses/third-party/*.txt"]
@@ -13,10 +13,13 @@ requires-python = ">=3.12"
 dependencies = ["PySide6-Essentials>=6.8,<7", "chess==1.11.2", "httpx>=0.28,<0.29"]
 
 [project.gui-scripts]
-analyze-with-lichess = "analyze_with_lichess.__main__:main"
+lichess-study-creator = "lichess_study_creator.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+lichess_study_creator = ["resources/*.ico"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

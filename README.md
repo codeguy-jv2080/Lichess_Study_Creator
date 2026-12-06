@@ -1,10 +1,34 @@
-# Analyze with Lichess
+# Lichess Study Creator
 
-A portable Windows desktop app for uploading supplied PGN games to **Lichess studies**, one game per chapter. New studies are private by default. It does not download games, run an engine, or analyze games itself.
+**Transform your PGN collections into organized Lichess studies.**
+
+Lichess Study Creator is a free, open-source, portable Windows application for chess players, coaches, and instructors who want to automate the creation and population of Lichess studies.
+
+Build an opening repertoire, tactical exercise library, endgame training collection, or annotated game database from your PGN files, with one game or position per chapter. The app does not download games, run an engine, or perform chess analysis itself.
+
+Licensed under GPL-3.0 or later. This is an independent application and is not officially affiliated with Lichess.
+
+### Key features
+
+- Batch PGN uploads: create new studies or append to existing studies.
+- Automatically split large collections into numbered studies.
+- Select specific games or randomly select a specified number of games.
+- Edit individual chapter names.
+- Duplicate detection within the selected games and current destination study.
+- Request pacing, rate-limit countdowns, and retry management.
+- Persistent upload tracking and reconciliation of interrupted uploads.
+- Private studies by default.
+- OAuth sign-in with encrypted credential storage.
+- Visible Light and Dark buttons.
+- Portable Windows application: no installation or Python required.
+
+**Less importing. More chess.** Load. Select. Upload. Turn PGN collections into organized studies without importing each chapter manually. Large collections can be processed in batches, subject to Lichess limits and the practical limits documented below.
 
 ## Download
 
-Get the ready-to-run Windows app from the [latest GitHub Release](https://github.com/codeguy-jv2080/Analyze_With_Lichess/releases/latest). Download the portable ZIP, extract it, and open **Analyze with Lichess.exe** inside the extracted folder. Keep its companion files together; Python and an installer are not required.
+Get **version 0.2.0** from the [GitHub Release](https://github.com/codeguy-jv2080/Lichess_Study_Creator/releases/tag/v0.2.0). This version rebrands Analyze with Lichess as Lichess Study Creator and adds the approved blue-and-white knight-and-book icon with explicit Windows taskbar pinning information. The historical **0.1.0** release retains its original name and files.
+
+Download **Lichess.Study.Creator-portable.zip**, extract it, and open **Lichess Study Creator.exe** inside the extracted folder. Older 0.1.0 downloads contain **Analyze with Lichess.exe**. Keep the companion files together; Python and an installer are not required.
 
 Each release also includes the matching source archive and SHA256SUMS.txt. Releases follow the repository's access permissions; a private repository requires an authorized GitHub account to view and download them.
 
@@ -16,9 +40,17 @@ Portable downloads must be accompanied by the matching source archive. [SOURCE_C
 
 ## Start the portable app
 
-Open `dist/Analyze with Lichess` and double-click **Analyze with Lichess.exe**. No Python installation, terminal, or administrator access is required. Keep the executable and `_internal` folder together. See **START HERE.txt** for the first-upload steps.
+Open `dist/Lichess Study Creator` and double-click **Lichess Study Creator.exe**. No Python installation, terminal, or administrator access is required. Keep the executable and `_internal` folder together. See **START HERE.txt** for the first-upload steps.
 
 This is the portable edition only. It is an unsigned x64 Windows build. No installer or extra launcher is created.
+
+### Upgrading from Analyze with Lichess
+
+Close the app first. Rename your existing portable folder to **Lichess Study Creator** and its executable to **Lichess Study Creator.exe**. Extract the new package into that same folder, replacing application files. Keep the existing `data` folder in place to retain your sign-in and other saved state; clean downloads never contain or replace it. Update any shortcut's target to the new executable. Keep one working app folder rather than extracting a second copy alongside it.
+
+When rebuilding this checkout, `scripts/build.ps1` checks for both executable names and performs that one-time folder/executable rename after compilation succeeds. If both distribution folders already exist, it stops without merging them. The local source-checkout directory may retain its original name; it is not an application setting.
+
+Storage stays at `data/app.sqlite3` beside the EXE, with the same schema, settings keys, and Windows encryption. No data reset, cross-edition migration, backup, or live Lichess request is needed for the rename. The original OAuth identifier, `analyze-with-lichess-desktop`, is intentionally retained for authentication continuity; Lichess may still display that identifier during authorization.
 
 1. Connect to Lichess in your normal browser.
 2. Open/drop PGN files or paste PGN text.
@@ -90,7 +122,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --no-deps -e .
 New-Item -ItemType Directory -Path build -Force
 .\.venv\Scripts\python.exe -m pytest -q --basetemp build/test-temp
-.\.venv\Scripts\python.exe -m analyze_with_lichess
+.\.venv\Scripts\python.exe -m lichess_study_creator
 ```
 
 The tests do not open desktop windows, browsers, a listener, or a live Lichess connection. UI tests use Qt's offscreen platform, including bulk selection and an exact 300-game selection from 3,238 rows, plus a real upload worker and a 118-game simulated batch automatically split into 64 and 54 chapters without a prompt. Virtual-time HTTP tests cover one-second spacing, `Retry-After`, repeated rejection backoff, cancellation, and rate limits during chapter upload, starter cleanup, and part rollover. A real worker test checks that the countdown stays responsive and Stop cancels it without another request. Duplicate choices remain nonblocking. Test data is synthetic and confined to the build cache.
@@ -103,10 +135,10 @@ Close the app, then run:
 .\scripts\build.ps1
 ```
 
-The script checks running processes, runs focused tests, compiles using PyInstaller, rechecks the running state, and updates the established `dist/Analyze with Lichess` folder. It stops on a running app or file lock. It never closes the app, makes a second release, or removes `data`. Compiler outputs remain in `build`; there is one canonical runnable distribution. The package is exercised with a hidden/offscreen self-test covering HTTPS client/certificate initialization (without network requests), SQLite, PGN parsing, DPAPI, and both themes. The build also includes any supplementary certificate-policy file required by its Python runtime; TLS verification remains enabled.
+The script checks running processes, runs focused tests, compiles using PyInstaller, rechecks the running state, and updates the established `dist/Lichess Study Creator` folder. It stops on a running app or file lock. It never closes the app, makes a second release, or removes `data`. Compiler outputs remain in `build`; there is one canonical runnable distribution. The package is exercised with a hidden/offscreen self-test covering HTTPS client/certificate initialization (without network requests), SQLite, PGN parsing, DPAPI, and both themes. The build also includes any supplementary certificate-policy file required by its Python runtime; TLS verification remains enabled.
 
 ## Project layout
 
-`src/analyze_with_lichess`: native UI, PGN validation, SQLite, DPAPI, OAuth, Lichess client, upload coordinator. `tests`: focused offline tests. `scripts` and the `.spec` file: build and package checks. `requirements-lock.txt`: exact initial build dependencies. Third-party licensing information is in `THIRD_PARTY_NOTICES.txt` and the packaged license files.
+`src/lichess_study_creator`: native UI, PGN validation, SQLite, DPAPI, OAuth, Lichess client, upload coordinator. `tests`: focused offline tests. `scripts` and the `.spec` file: build and package checks. `requirements-lock.txt`: exact initial build dependencies. Third-party licensing information is in `THIRD_PARTY_NOTICES.txt` and the packaged license files.
 
 The source, tests, build scripts, user guide, license texts, and dependency-source manifest belong in Git. Prepared downloads live under `dist`; publish both the clean portable ZIP and the matching source ZIP with SHA256SUMS.txt. An ignored `dist` folder does not replace or waive delivery of runnable downloads. See RELEASE.md for the complete procedure.

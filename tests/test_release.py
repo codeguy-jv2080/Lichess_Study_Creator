@@ -12,12 +12,12 @@ spec.loader.exec_module(release)
 
 
 def test_portable_allowlist_excludes_working_data_and_unrelated_files(tmp_path):
-    app = tmp_path / "dist/Analyze with Lichess"
+    app = tmp_path / "dist/Lichess Study Creator"
     app.mkdir(parents=True)
     for name in release.PUBLIC_DOCS:
         (tmp_path / name).write_text("Public guide")
         (app / name).write_text("Public guide")
-    (app / "Analyze with Lichess.exe").write_bytes(b"synthetic executable")
+    (app / "Lichess Study Creator.exe").write_bytes(b"synthetic executable")
     (app / "_internal").mkdir()
     (app / "_internal/runtime.dll").write_bytes(b"synthetic runtime")
     (app / "data").mkdir()
@@ -53,12 +53,12 @@ def test_cached_dependency_must_match_published_digest(tmp_path):
 
 
 def test_stale_bundled_guide_blocks_publication(tmp_path):
-    app = tmp_path / "dist/Analyze with Lichess"
+    app = tmp_path / "dist/Lichess Study Creator"
     app.mkdir(parents=True)
     for name in release.PUBLIC_DOCS:
         (tmp_path / name).write_text("Current")
         (app / name).write_text("Current")
-    (app / "Analyze with Lichess.exe").write_bytes(b"synthetic")
+    (app / "Lichess Study Creator.exe").write_bytes(b"synthetic")
     (app / "START HERE.txt").write_text("Out of date")
     with pytest.raises(ValueError, match="stale"):
         release.portable_files(tmp_path, {"files": []})

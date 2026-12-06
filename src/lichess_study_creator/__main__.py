@@ -16,11 +16,13 @@ def self_test(report):
         report.write_text(json.dumps({"ok": False, "stage": "loading runtime"}), encoding="utf-8")
         from PySide6.QtCore import QCoreApplication, QEvent, QThread
         from PySide6.QtWidgets import QApplication, QMessageBox
-        from analyze_with_lichess.storage import Store
-        from analyze_with_lichess.credentials import protect, unprotect
-        from analyze_with_lichess.pgn import one_game
-        from analyze_with_lichess.ui import MainWindow
-        from analyze_with_lichess.lichess import Lichess, RequestCancelled
+        from lichess_study_creator.storage import Store
+        from lichess_study_creator.credentials import protect, unprotect
+        from lichess_study_creator.pgn import one_game
+        from lichess_study_creator.ui import MainWindow
+        from lichess_study_creator.lichess import Lichess, RequestCancelled
+        from lichess_study_creator.branding import configure_application
+        from lichess_study_creator.taskbar import verify_hidden_window
         import httpx
         report.write_text(json.dumps({"ok": False, "stage": "HTTPS certificate loading"}), encoding="utf-8")
         network_client = Lichess("synthetic-diagnostic-value")
@@ -32,7 +34,14 @@ def self_test(report):
             store.add(game.raw, game.name, game.fingerprint)
             assert unprotect(protect("synthetic-diagnostic-value")) == "synthetic-diagnostic-value"
             app = QApplication.instance() or QApplication([])
+            configure_application(app)
+            verify_hidden_window()
             window = MainWindow(store)
+            assert window.windowTitle() == "Lichess Study Creator"
+            for size in (16, 32, 48, 256):
+                assert not app.windowIcon().pixmap(size, size).isNull()
+                assert not window.windowIcon().pixmap(size, size).isNull()
+            assert window.light.text() == "Light" and window.dark.text() == "Dark"
             assert window.game_model.rowCount() == 1
             original_row = window.game_model.rows[0]
             row_id = store.games()[0]["id"]
@@ -99,7 +108,7 @@ def self_test(report):
             window.close()
             window.deleteLater()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            result = {"ok": True, "checks": ["HTTPS certificate loading", "SQLite fresh storage", "PGN parsing", "Windows DPAPI", "Qt offscreen interface", "Light and Dark", "Incremental upload progress", "Model-based bulk and N-game selection", "Threaded nonblocking duplicate prompt", "Mocked rate-limit countdown and immediate Stop", "Sanitized request details without additional requests"]}
+            result = {"ok": True, "checks": ["HTTPS certificate loading", "SQLite fresh storage", "PGN parsing", "Windows DPAPI", "Qt offscreen interface", "Rebranded window and Light/Dark buttons", "Packaged application and window icons", "Windows pinning properties read back and cleared on a hidden window", "Light and Dark", "Incremental upload progress", "Model-based bulk and N-game selection", "Threaded nonblocking duplicate prompt", "Mocked rate-limit countdown and immediate Stop", "Sanitized request details without additional requests"]}
     except Exception as exc:
         import traceback
         result = {"ok": False, "error": type(exc).__name__ + ": " + str(exc),
@@ -113,19 +122,19 @@ def main():
         return self_test(Path(sys.argv[2]).resolve())
     from PySide6.QtCore import QLockFile
     from PySide6.QtWidgets import QApplication, QMessageBox
-    from analyze_with_lichess.paths import data_dir
-    from analyze_with_lichess.storage import Store
-    from analyze_with_lichess.ui import MainWindow
+    from lichess_study_creator.paths import data_dir
+    from lichess_study_creator.storage import Store
+    from lichess_study_creator.ui import MainWindow
+    from lichess_study_creator.branding import configure_application
     app = QApplication(sys.argv)
-    app.setApplicationName("Analyze with Lichess")
-    app.setOrganizationName("Analyze with Lichess Portable")
+    configure_application(app)
     try:
         root = data_dir()
         root.mkdir(parents=True, exist_ok=True)
         lock = QLockFile(str(root / "app.lock"))
         lock.setStaleLockTime(0)
         if not lock.tryLock(100):
-            QMessageBox.information(None, "Already running", "Analyze with Lichess is already open, or its data folder is locked. Use the existing window.")
+            QMessageBox.information(None, "Already running", "Lichess Study Creator is already open, or its data folder is locked. Use the existing window.")
             return 1
         store = Store(root / "app.sqlite3")
         window = MainWindow(store)

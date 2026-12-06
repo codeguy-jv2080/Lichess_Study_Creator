@@ -1,10 +1,10 @@
 import threading
 from contextlib import nullcontext
 import pytest
-from analyze_with_lichess.storage import Store
-from analyze_with_lichess.pgn import one_game
-from analyze_with_lichess.lichess import Study, ApiError, Uncertain
-from analyze_with_lichess.uploads import Uploader
+from lichess_study_creator.storage import Store
+from lichess_study_creator.pgn import one_game
+from lichess_study_creator.lichess import Study, ApiError, Uncertain
+from lichess_study_creator.uploads import Uploader
 
 PGN = '[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n\n1. e4 e5 *'
 EMPTY = '[Result "*"]\n\n*'

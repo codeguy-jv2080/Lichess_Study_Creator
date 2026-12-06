@@ -1,4 +1,4 @@
-Analyze with Lichess is GPL-3.0-or-later; see LICENSE and COPYRIGHT.txt.
+Lichess Study Creator is GPL-3.0-or-later; see LICENSE and COPYRIGHT.txt.
 Third-party components retain their own copyright and license terms.
 The portable app uses these components:
 
@@ -22,7 +22,7 @@ Qt/PySide licenses even where the installed wheel omitted their texts.
 Some source archives contain material not used by this application; each
 component's own file-level notices govern that material.
 
-The matching Analyze with Lichess-source.zip includes application/build
+The matching Lichess Study Creator-source.zip includes application/build
 source and the dependency source archives. SOURCE_CODE.txt explains access
 and rebuilding. Exact versions, download URLs, and SHA-256 checksums are
 in dependency-sources.json; build versions are in requirements-lock.txt.

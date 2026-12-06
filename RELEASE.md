@@ -1,6 +1,10 @@
 # Preparing a release
 
-The current edition is the portable Windows x64 application. There is no installer. The canonical working folder is `dist/Analyze with Lichess`; updates preserve its executable name and local `data` directory.
+The current edition is the portable Windows x64 application. There is no installer. The canonical working folder is `dist/Lichess Study Creator`; updates preserve its executable name and local `data` directory.
+
+Version **0.2.0** rebrands Analyze with Lichess. The build adopts the original `dist/Analyze with Lichess` folder by renaming it in place after compilation, retaining `data` and renaming the EXE. It checks both process names and refuses to merge two existing distribution folders. The original OAuth client identifier is retained. No schema or encryption change is required. Update existing shortcuts to the new EXE; no additional launcher is created.
+
+The historical **v0.1.0** GitHub release, tag, and assets remain unchanged. Preparing 0.2.0 locally does not authorize publishing it. When publication is explicitly requested, publish a new matching release and update the README's download status. Repository visibility stays private unless separately authorized; existing workflows and GitLab configuration are outside the rebrand.
 
 ## Build and verify
 
@@ -11,6 +15,10 @@ Use the Python environment and pinned dependencies described in README.md. Close
 ```
 
 The build checks that the application is closed, runs offline/offscreen tests, updates the existing app folder, and runs its hidden self-test. It does not access a Lichess account, open a desktop window, reset data, or create backups.
+
+The icon artwork is `assets/app-icon.svg`: a white knight and open book on solid blue. The build renders it into nine Windows icon sizes using `scripts/build_icon.py`. The generated `src/lichess_study_creator/resources/app-icon.ico` is embedded in the EXE and bundled for the window and taskbar. Keep the SVG, generated icon, and build script in the matching source archive.
+
+The app supplies Windows with explicit pinning properties for its current EXE, bundled icon, display name, and application identity. Paths are resolved at launch, with no owner-specific paths in shared files. Existing pins are not modified automatically: unpin an old generic entry, launch the updated EXE, and pin it again. The package self-test reads back and clears the native properties on a hidden test window; the visible pinned icon still requires a manual check.
 
 ## Prepare the two downloads
 
@@ -24,9 +32,11 @@ Stage the intended project files in Git first. The source archive includes only 
 
 The script writes these canonical publication artifacts in `dist`, replacing the same filenames on later runs:
 
-- **Analyze with Lichess-portable.zip** — the existing EXE, its required companion files, user guide, GPL license, notices, and source-access instructions.
-- **Analyze with Lichess-source.zip** — the matching application source, build scripts, documentation, tests, license notices, and dependency source archives.
+- **Lichess Study Creator-portable.zip** — the existing EXE, its required companion files, user guide, GPL license, notices, and source-access instructions.
+- **Lichess Study Creator-source.zip** — the matching application source, build scripts, documentation, tests, license notices, and dependency source archives.
 - **SHA256SUMS.txt** — SHA-256 hashes for both downloads.
+
+The rebrand replaces the old local archive names with these names; do not retain a second current portable distribution. Historical GitHub assets keep their original names. If GitHub normalizes spaces in newly uploaded filenames, the published checksum file must use the actual asset names.
 
 Only compiler-manifest runtime files and explicitly listed public documents enter the portable ZIP. The local app's `data` directory, credentials, games, settings, logs, and unrelated files are excluded; the working originals remain in place. A fresh extracted portable package creates empty storage on first use. Do not zip the working application folder manually.
 

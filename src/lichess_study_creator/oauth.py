@@ -9,6 +9,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import httpx
 from .lichess import ApiError, BASE
 
+# Retain the original OAuth identity across the application rebrand.
+# This is a compatibility identifier, not the current UI/package name.
 CLIENT_ID = "analyze-with-lichess-desktop"
 
 
@@ -47,7 +49,7 @@ def connect(open_browser, cancel: threading.Event, timeout=180):
                 if self.headers.get("Host") != f"127.0.0.1:{server.server_port}":
                     raise ValueError("Invalid callback host")
                 received["code"] = validate_callback(self.path, state)
-                status, message = 200, "Connected. You can close this tab and return to Analyze with Lichess."
+                status, message = 200, "Connected. You can close this tab and return to Lichess Study Creator."
             except ApiError as exc:
                 received["error"] = str(exc)
                 status, message = 400, "Sign-in was declined. Return to the app to try again."

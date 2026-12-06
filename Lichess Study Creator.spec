@@ -32,15 +32,17 @@ ssl_policy = Path(ssl.__file__).with_name('codex-rejected-cas.pem')
 if ssl_policy.is_file():
     license_data.append((str(ssl_policy), '.'))
 
-a = Analysis([str(root / 'src/analyze_with_lichess/__main__.py')],
-    pathex=[str(root / 'src')], binaries=[], datas=license_data,
+icon = root / 'src/lichess_study_creator/resources/app-icon.ico'
+a = Analysis([str(root / 'src/lichess_study_creator/__main__.py')],
+    pathex=[str(root / 'src')], binaries=[],
+    datas=license_data + [(str(icon), 'lichess_study_creator/resources')],
     hiddenimports=['PySide6.QtCore', 'PySide6.QtGui', 'PySide6.QtWidgets'],
     hookspath=[], hooksconfig={}, runtime_hooks=[],
     excludes=['tkinter', 'unittest', 'pytest'], noarchive=False, optimize=0)
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='Analyze with Lichess',
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='Lichess Study Creator',
     debug=False, bootloader_ignore_signals=False, strip=False, upx=False, console=False,
-    disable_windowed_traceback=True, contents_directory='_internal')
+    disable_windowed_traceback=True, contents_directory='_internal', icon=str(icon))
 manifest = root / 'build' / 'runtime-manifest.json'
 manifest.parent.mkdir(parents=True, exist_ok=True)
 manifest.write_text(json.dumps({'executable': exe.name, 'files': list(a.binaries) + list(a.datas)}), encoding='utf-8')

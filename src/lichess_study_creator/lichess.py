@@ -45,7 +45,7 @@ class Study:
 class Lichess:
     def __init__(self, token, transport=None, *, interval=1.0):
         self.client = httpx.Client(base_url=BASE, headers={"Authorization": f"Bearer {token}",
-                    "User-Agent": "Analyze-with-Lichess/0.1"}, timeout=40,
+                    "User-Agent": "Lichess-Study-Creator/0.2.0"}, timeout=40,
                     follow_redirects=False, transport=transport)
         self.next_request = 0.0
         self.next_start = 0.0

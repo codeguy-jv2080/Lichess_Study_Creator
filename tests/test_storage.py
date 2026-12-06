@@ -1,8 +1,8 @@
 from pathlib import Path
 import sqlite3
 import pytest
-from analyze_with_lichess.storage import Store
-from analyze_with_lichess.credentials import protect, unprotect
+from lichess_study_creator.storage import Store
+from lichess_study_creator.credentials import protect, unprotect
 
 
 def test_new_storage_and_reopen_preserve_data(tmp_path):

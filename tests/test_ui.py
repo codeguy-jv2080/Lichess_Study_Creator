@@ -8,10 +8,10 @@ import httpx
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QThread, QTimer, Qt, QPersistentModelIndex
 from PySide6.QtWidgets import QApplication, QMessageBox, QInputDialog
-from analyze_with_lichess.lichess import Lichess
-from analyze_with_lichess.pgn import one_game
-from analyze_with_lichess.storage import Store
-from analyze_with_lichess.ui import MainWindow
+from lichess_study_creator.lichess import Lichess
+from lichess_study_creator.pgn import one_game
+from lichess_study_creator.storage import Store
+from lichess_study_creator.ui import MainWindow
 from test_uploads import FakeApi, PGN, EMPTY
 
 
@@ -50,6 +50,7 @@ def test_first_use_and_themes_do_not_open_a_window_or_network(tmp_path):
     app = QApplication.instance() or QApplication([])
     store = Store(tmp_path / "app.sqlite3")
     window = MainWindow(store)
+    assert window.windowTitle() == "Lichess Study Creator"
     assert not window.isVisible()
     assert window.game_model.rowCount() == 0
     assert not window.upload_button.isEnabled()
@@ -341,7 +342,7 @@ def test_study_modes_show_only_relevant_fields_and_ignore_hidden_values(tmp_path
 
 
 def test_countdown_stays_responsive_and_stop_cancels_without_network(tmp_path, qt_application):
-    from analyze_with_lichess.lichess import RequestCancelled
+    from lichess_study_creator.lichess import RequestCancelled
     store = Store(tmp_path / "app.sqlite3")
     key = store.add(PGN, "Test", "synthetic")
     window = MainWindow(store)

@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from analyze_with_lichess.lichess import Lichess, ApiError, Uncertain, RateLimited
+from lichess_study_creator.lichess import Lichess, ApiError, Uncertain, RateLimited
 
 
 def client(handler):

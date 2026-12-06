@@ -1,5 +1,5 @@
 import pytest
-from analyze_with_lichess.pgn import one_game, parse_games, differences
+from lichess_study_creator.pgn import one_game, parse_games, differences
 
 PGN = '[Event "Test"]\n[White "Alice"]\n[Black "Bob"]\n[Date "2026.01.01"]\n[Result "*"]\n\n1. e4 {hello} e5 (1... c5 $1 {Sicilian}) 2. Nf3 *'
 
