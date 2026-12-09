@@ -26,9 +26,9 @@ Licensed under GPL-3.0 or later. This is an independent application and is not o
 
 ## Download
 
-Get **version 0.2.0** from the [GitHub Release](https://github.com/codeguy-jv2080/Lichess_Study_Creator/releases/tag/v0.2.0). This version rebrands Analyze with Lichess as Lichess Study Creator and adds the approved blue-and-white knight-and-book icon with explicit Windows taskbar pinning information. The historical **0.1.0** release retains its original name and files.
+Get **version 0.2.0** from the [GitHub Release](https://github.com/codeguy-jv2080/Lichess_Study_Creator/releases/tag/v0.2.0).
 
-Download **Lichess.Study.Creator-portable.zip**, extract it, and open **Lichess Study Creator.exe** inside the extracted folder. Older 0.1.0 downloads contain **Analyze with Lichess.exe**. Keep the companion files together; Python and an installer are not required.
+Download **Lichess.Study.Creator-portable.zip**, extract it, and open **Lichess Study Creator.exe** inside the extracted folder. Keep the companion files together. You can launch the app directly from its folder.
 
 Each release also includes the matching source archive and SHA256SUMS.txt. Releases follow the repository's access permissions; a private repository requires an authorized GitHub account to view and download them.
 
@@ -44,13 +44,7 @@ Open `dist/Lichess Study Creator` and double-click **Lichess Study Creator.exe**
 
 This is the portable edition only. It is an unsigned x64 Windows build. No installer or extra launcher is created.
 
-### Upgrading from Analyze with Lichess
-
-Close the app first. Rename your existing portable folder to **Lichess Study Creator** and its executable to **Lichess Study Creator.exe**. Extract the new package into that same folder, replacing application files. Keep the existing `data` folder in place to retain your sign-in and other saved state; clean downloads never contain or replace it. Update any shortcut's target to the new executable. Keep one working app folder rather than extracting a second copy alongside it.
-
-When rebuilding this checkout, `scripts/build.ps1` checks for both executable names and performs that one-time folder/executable rename after compilation succeeds. If both distribution folders already exist, it stops without merging them. The local source-checkout directory may retain its original name; it is not an application setting.
-
-Storage stays at `data/app.sqlite3` beside the EXE, with the same schema, settings keys, and Windows encryption. No data reset, cross-edition migration, backup, or live Lichess request is needed for the rename. The original OAuth identifier, `analyze-with-lichess-desktop`, is intentionally retained for authentication continuity; Lichess may still display that identifier during authorization.
+### First upload
 
 1. Connect to Lichess in your normal browser.
 2. Open/drop PGN files or paste PGN text.
@@ -127,7 +121,7 @@ New-Item -ItemType Directory -Path build -Force
 
 The tests do not open desktop windows, browsers, a listener, or a live Lichess connection. UI tests use Qt's offscreen platform, including bulk selection and an exact 300-game selection from 3,238 rows, plus a real upload worker and a 118-game simulated batch automatically split into 64 and 54 chapters without a prompt. Virtual-time HTTP tests cover one-second spacing, `Retry-After`, repeated rejection backoff, cancellation, and rate limits during chapter upload, starter cleanup, and part rollover. A real worker test checks that the countdown stays responsive and Stop cancels it without another request. Duplicate choices remain nonblocking. Test data is synthetic and confined to the build cache.
 
-## Build/update the portable edition
+## Build the portable edition
 
 Close the app, then run:
 
