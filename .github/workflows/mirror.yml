@@ -17,8 +17,8 @@ jobs:
 
       - name: Push to GitLab
         run: |
-          git remote add gitlab https://oauth2:${GITLAB_TOKEN}@gitlab.com/jv2080-group/Analyze_With_Lichess.git
-          git push --force gitlab --all
-          git push --force gitlab --tags
+          git remote add gitlab https://oauth2:${GITLAB_TOKEN}@gitlab.com/jv2080-group/Lichess_Study_Creator.git
+          git push gitlab --all
+          git push gitlab --tags
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
