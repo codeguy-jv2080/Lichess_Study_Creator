@@ -1,3 +1,5 @@
+> **Please support Lichess!** If you enjoy this tool, consider [donating to Lichess](https://lichess.org/patron) to help keep [lichess.org](https://lichess.org/) free, open source and accessible to everyone.
+
 # Lichess Study Creator
 
 **Transform your PGN collections into organized Lichess studies.**
@@ -23,6 +25,22 @@ Licensed under GPL-3.0 or later. This is an independent application and is not o
 - Portable Windows application: no installation or Python required.
 
 **Less importing. More chess.** Load. Select. Upload. Turn PGN collections into organized studies without importing each chapter manually. Large collections can be processed in batches, subject to Lichess limits and the practical limits documented below.
+
+## Video walkthrough
+
+[**Watch on YouTube**](https://youtu.be/KiVghfhMA8k) — a narrated demonstration of loading PGNs, selecting games, creating a study, and reviewing upload progress.
+
+## Screenshots
+
+**Light mode** — select games and prepare a new private study.
+
+![Lichess Study Creator in Light mode](assets/screenshots/light-mode.png)
+
+**Dark mode** — review upload results and open a study.
+
+![Lichess Study Creator in Dark mode](assets/screenshots/dark-mode.png)
+
+The screenshots use demonstration games and simulated uploads.
 
 ## Download
 
